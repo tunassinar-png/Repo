@@ -34,7 +34,7 @@ const T = {
   tagHarga: {start: f(6.55), exit: f(8.25)},
   wow: {start: f(11.1), exit: X + 90},
   tagReady: {start: f(13.95) + EXT, exit: f(15.45) + EXT},
-  tagTuang: {start: f(17.0), exit: f(18.3)}, // minit 0:17 (masa keluaran): "Tuang dalam pinggan.. makan"
+  tagTuang: {start: f(17.0), exit: f(18.4)}, // minit 0:17 (masa keluaran): "Tuang dalam pinggan.. siap untuk dimakan"
 };
 
 // saat (video asal) -> bingkai keluaran (selepas tahan 3s pada X)
@@ -176,6 +176,8 @@ const Tag: React.FC<{
           fontFamily,
           fontSize: size,
           lineHeight: 1.1,
+          whiteSpace: 'pre-line',
+          textAlign: align === 'left' ? 'left' : 'center',
           color: gold ? '#6e0b10' : '#fff',
           textShadow: gold ? 'none' : '0 4px 0 #7a0a12',
           opacity: 1 - out,
@@ -304,6 +306,6 @@ export const AdPolish: React.FC = () => (
     <Tag text="Harga Istimewa!" kind="gold" y={330} start={T.tagHarga.start} exit={T.tagHarga.exit} from="right" />
     <Wow />
     <Tag text="Ready to Eat" kind="red" y={96} start={T.tagReady.start} exit={T.tagReady.exit} from="left" align="left" />
-    <Tag text="Tuang dalam pinggan.. makan" kind="gold" y={236} size={50} start={T.tagTuang.start} exit={T.tagTuang.exit} from="right" align="left" />
+    <Tag text={"Tuang dalam pinggan..\nsiap untuk dimakan"} kind="gold" y={236} size={48} start={T.tagTuang.start} exit={T.tagTuang.exit} from="right" align="left" />
   </AbsoluteFill>
 );
