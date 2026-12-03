@@ -20,22 +20,23 @@ const PACK_H = Math.round((PACK_W * 1297) / 897);
 const PACK_C = {x: 370, y: 660};
 const DISH = 470;
 const DISH_C = {x: 705, y: 1010};
-const TEXT_C = {x: 540, y: 1535};
+const TEXT_C = {x: 540, y: 1500};
 
 // ---- Timeline: 90 frames @ 30fps = 3s ----
 // Voice-over (ms-MY-YasminNeural). Frame numbers come from the measured speech of each clip:
 //   vo1 "Warisan Tok Ibu." plays from frame 2  -> Warisan f7, Tok f24, Ibu f30, ends ~f42
-//   vo2 "Memang sur!"      plays from frame 36 -> Memang f43, sur f58 (ends ~f70)
+//   vo2 "Menggamit kenangan lalu." plays from frame 37 -> Menggamit f43, kenangan f57, lalu f68 (ends ~f81)
 const VO = {
   vo1From: 2,
-  vo2From: 36,
+  vo2From: 37,
   brandWords: [7, 24, 30], // Warisan, Tok, Ibu
 };
 const T = {
   pack: 0,
   dish: 12,
-  memang: 42, // letters pop across the spoken "Memang" (f43-f58)
-  surr: 58, // "SURRR..." pops on the spoken "sur" + shockwave + camera shake
+  w1: 42, // "MENGGAMIT" letters pop across the spoken word (f43-f55)
+  w2: 56, // "KENANGAN" (f57-f67)
+  impact: 68, // "LALU" lands big on the spoken "lalu" + shockwave + camera shake
   cta: 80,
 };
 
@@ -194,17 +195,17 @@ export const PromoSurr: React.FC = () => {
   const pBrand = sp(0, 14);
   const pCta = sp(T.cta, 14);
 
-  // ---- camera: slow orbit + push-out + shake when SURRR lands ----
+  // ---- camera: slow orbit + push-out + shake when LALU lands ----
   const orbitY = Math.sin(frame / 22) * 7;
   const orbitX = 5 + Math.sin(frame / 31) * 2;
   const zoom = interpolate(frame, [0, 22, 90], [1.12, 1.0, 1.05], {...clamp, easing: smooth});
-  const shakeT = frame - T.surr;
+  const shakeT = frame - T.impact;
   const shake = shakeT >= 0 && shakeT < 12 ? Math.sin(shakeT * 3.1) * 16 * (1 - shakeT / 12) : 0;
   const shakeY = shakeT >= 0 && shakeT < 12 ? Math.cos(shakeT * 2.7) * 10 * (1 - shakeT / 12) : 0;
 
   // ---- hero pack ----
   const packRotY = interpolate(pPack, [0, 1], [-150, -16]) + (frame > 22 ? Math.sin((frame - 22) / 12) * 8 : 0);
-  const packPulse = 1 + (frame >= T.surr ? 0.06 * Math.exp(-(frame - T.surr) / 6) * Math.cos((frame - T.surr) / 1.8) : 0);
+  const packPulse = 1 + (frame >= T.impact ? 0.06 * Math.exp(-(frame - T.impact) / 6) * Math.cos((frame - T.impact) / 1.8) : 0);
   const packY = (frame > 20 ? Math.sin(frame / 9) * 12 : 0) + interpolate(pPack, [0, 1], [-260, 0]);
   const packScale = (0.3 + 0.7 * Math.min(pPack, 1.15)) * packPulse;
   const PACK_LAYERS = 9;
@@ -216,8 +217,8 @@ export const PromoSurr: React.FC = () => {
   const DISH_LAYERS = 8;
 
   // ---- text pop effects ----
-  const shock = interpolate(frame, [T.surr, T.surr + 16], [0, 1], {...clamp, easing: smooth});
-  const flash = interpolate(frame, [T.surr, T.surr + 3, T.surr + 14], [0, 0.55, 0], clamp);
+  const shock = interpolate(frame, [T.impact, T.impact + 16], [0, 1], {...clamp, easing: smooth});
+  const flash = interpolate(frame, [T.impact, T.impact + 3, T.impact + 14], [0, 0.55, 0], clamp);
   const rayRotate = frame * 0.6;
 
   return (
@@ -464,7 +465,7 @@ export const PromoSurr: React.FC = () => {
           })}
 
           {/* ---- shockwave + burst behind the text ---- */}
-          {frame >= T.surr && (
+          {frame >= T.impact && (
             <div
               style={{
                 position: 'absolute',
@@ -481,7 +482,7 @@ export const PromoSurr: React.FC = () => {
           {Array.from({length: 18}).map((_, i) => {
             const a = (i / 18) * Math.PI * 2;
             const dist = 160 + (i % 3) * 90;
-            const t = interpolate(frame, [T.surr + 2, T.surr + 28], [0, 1], {...clamp, easing: smooth});
+            const t = interpolate(frame, [T.impact + 2, T.impact + 28], [0, 1], {...clamp, easing: smooth});
             return (
               <Star
                 key={i}
@@ -489,7 +490,7 @@ export const PromoSurr: React.FC = () => {
                 y={TEXT_C.y + Math.sin(a) * dist * 0.7 * (0.4 + t * 1.8)}
                 size={20 + (i % 3) * 14}
                 rot={i * 30 + frame * 5}
-                opacity={frame > T.surr + 1 ? 1 - t : 0}
+                opacity={frame > T.impact + 1 ? 1 - t : 0}
                 color={i % 2 ? '#ffffff' : '#ffd23a'}
               />
             );
@@ -507,26 +508,37 @@ export const PromoSurr: React.FC = () => {
             }}
           >
             <Word
-              text="MEMANG"
-              start={T.memang}
-              gap={2.5}
-              size={165}
+              text="MENGGAMIT"
+              start={T.w1}
+              gap={1.5}
+              size={125}
               face="#ffffff"
               sideNear="#ff5a4a"
               sideFar="#7a0a12"
               stroke="#5a0a10"
             />
-            <div style={{marginTop: 6, transformStyle: 'preserve-3d'}}>
+            <div style={{marginTop: 4, transformStyle: 'preserve-3d'}}>
               <Word
-                text="SURRR..."
-                start={T.surr}
-                gap={2.2}
+                text="KENANGAN"
+                start={T.w2}
+                gap={1.4}
+                size={125}
+                face="#ffffff"
+                sideNear="#ff5a4a"
+                sideFar="#7a0a12"
+                stroke="#5a0a10"
+              />
+            </div>
+            <div style={{marginTop: 4, transformStyle: 'preserve-3d'}}>
+              <Word
+                text="LALU"
+                start={T.impact}
+                gap={3}
                 size={185}
                 face="#fff176"
                 sideNear="#ffb300"
                 sideFar="#8a3d00"
                 stroke="#5a2400"
-                stretchChars="R"
               />
             </div>
           </div>
