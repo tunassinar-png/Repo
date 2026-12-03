@@ -20,6 +20,10 @@ WOW_T = 11.12                # 'wow' bermula (saat)
 VOICE_DB = -42               # ambang pengesanan suara (dB)
 MUSIC_LOUD = 2.4             # kelantangan muzik bila tiada suara
 MUSIC_SOFT = 0.85            # kelantangan muzik semasa suara
+MUSIC_SOFT_END = 0.40        # lebih perlahan semasa suara penutup (kad akhir)
+END_FROM = 30.2              # mula beransur ke paras penutup (saat, selepas anjakan tahan)
+END_VO = (33.85, 36.65)      # suara penutup (perlahan) - muzik diturunkan lebih lanjut
+END_VO_GAIN = 0.26
 
 
 def load(path):
@@ -152,7 +156,11 @@ if len(sys.argv) > 5:
         cur += (act[i] - cur) * a
         g[i] = cur
     duck = np.interp(np.arange(N) / SR, (np.arange(nfr) + 0.5) / 100, g)
-    gain = MUSIC_LOUD + (MUSIC_SOFT - MUSIC_LOUD) * duck                    # lantang bila senyap
+    _t = np.arange(N) / SR
+    soft = MUSIC_SOFT + (MUSIC_SOFT_END - MUSIC_SOFT) * np.clip((_t - END_FROM) / 1.0, 0, 1)
+    gain = MUSIC_LOUD + (soft - MUSIC_LOUD) * duck                    # lantang bila senyap
+    _w = np.clip(np.minimum((_t - END_VO[0]) / 0.25, (END_VO[1] - _t) / 0.35), 0, 1)
+    gain = gain * (1 - (1 - END_VO_GAIN) * _w)
     mix = mix + mus * gain
     import os
     if os.environ.get('STEMS'):
