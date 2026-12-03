@@ -11,6 +11,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
+import {Audio} from '@remotion/media';
 import {fontFamily} from './font';
 
 // ---- Layout (1080 x 1920) ----
@@ -22,12 +23,20 @@ const DISH_C = {x: 705, y: 1010};
 const TEXT_C = {x: 540, y: 1535};
 
 // ---- Timeline: 90 frames @ 30fps = 3s ----
+// Voice-over (ms-MY-YasminNeural). Frame numbers come from the measured speech of each clip:
+//   vo1 "Warisan Tok Ibu." plays from frame 2  -> Warisan f7, Tok f24, Ibu f30, ends ~f42
+//   vo2 "Memang surrr!"    plays from frame 36 -> Memang f43, surrr f57 (held until ~f77)
+const VO = {
+  vo1From: 2,
+  vo2From: 36,
+  brandWords: [7, 24, 30], // Warisan, Tok, Ibu
+};
 const T = {
   pack: 0,
-  dish: 9,
-  memang: 26,
-  surr: 40, // the big "SURRR..." pop + shockwave
-  cta: 64,
+  dish: 12,
+  memang: 42, // letters pop across the spoken "Memang" (f43-f56)
+  surr: 56, // "SURRR..." pops with the spoken "surrr" + shockwave + camera shake
+  cta: 76,
 };
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
@@ -213,6 +222,10 @@ export const PromoSurr: React.FC = () => {
 
   return (
     <AbsoluteFill style={{fontFamily, background: '#06361a', overflow: 'hidden'}}>
+      {/* voice-over: female Malay (ms-MY-YasminNeural), two clips timed to the on-screen text */}
+      <Audio src={staticFile('vo/vo1.mp3')} from={VO.vo1From} volume={1} />
+      <Audio src={staticFile('vo/vo2.mp3')} from={VO.vo2From} volume={1} />
+
       {/* background */}
       <AbsoluteFill style={{background: 'radial-gradient(ellipse at 50% 42%, #2bb255 0%, #12713a 46%, #06361a 100%)'}} />
       <div
@@ -267,7 +280,28 @@ export const PromoSurr: React.FC = () => {
           translate: `0px ${interpolate(pBrand, [0, 1], [-60, 0])}px`,
         }}
       >
-        <span style={{fontSize: 62, lineHeight: 1, color: '#fff3c4', fontStyle: 'italic'}}>Warisan Tok Ibu</span>
+        <span style={{fontSize: 62, lineHeight: 1, fontStyle: 'italic', whiteSpace: 'pre'}}>
+          {['Warisan', 'Tok', 'Ibu'].map((w, i) => {
+            // each word lights up and bounces exactly when it is spoken
+            const t = frame - VO.brandWords[i];
+            const hit = t >= 0 ? spring({frame: t, fps, config: {damping: 6, stiffness: 220, mass: 0.5}}) : 0;
+            const glow = t >= 0 ? Math.exp(-t / 9) : 0;
+            return (
+              <span
+                key={w}
+                style={{
+                  display: 'inline-block',
+                  marginRight: i < 2 ? 16 : 0,
+                  color: interpolateColors(glow, [0, 1], ['#fff3c4', '#ffe14d']),
+                  scale: 1 + 0.22 * Math.sin(Math.min(hit, 1) * Math.PI) * glow + 0.04 * glow,
+                  textShadow: `0 0 ${24 * glow}px rgba(255,214,70,${glow})`,
+                }}
+              >
+                {w}
+              </span>
+            );
+          })}
+        </span>
         <span style={{fontSize: 30, lineHeight: 1.1, color: '#f3c64a', letterSpacing: 2}}>GULAI DAGING RIAS PISANG</span>
       </div>
 
