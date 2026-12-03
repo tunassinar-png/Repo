@@ -15,5 +15,5 @@ async def gen(name, text, rate, pitch):
     print(name, json.dumps(words))
 async def main():
     await gen("vo1", "Warisan Tok Ibu.", "+22%", "+2Hz")
-    await gen("vo2", "Memang surrr!", "+10%", "+4Hz")
+    await gen("vo2", "Memang sur!", "+8%", "+3Hz")
 asyncio.run(main())

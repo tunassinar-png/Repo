@@ -25,7 +25,7 @@ const TEXT_C = {x: 540, y: 1535};
 // ---- Timeline: 90 frames @ 30fps = 3s ----
 // Voice-over (ms-MY-YasminNeural). Frame numbers come from the measured speech of each clip:
 //   vo1 "Warisan Tok Ibu." plays from frame 2  -> Warisan f7, Tok f24, Ibu f30, ends ~f42
-//   vo2 "Memang surrr!"    plays from frame 36 -> Memang f43, surrr f57 (held until ~f77)
+//   vo2 "Memang sur!"      plays from frame 36 -> Memang f43, sur f58 (ends ~f70)
 const VO = {
   vo1From: 2,
   vo2From: 36,
@@ -34,9 +34,9 @@ const VO = {
 const T = {
   pack: 0,
   dish: 12,
-  memang: 42, // letters pop across the spoken "Memang" (f43-f56)
-  surr: 56, // "SURRR..." pops with the spoken "surrr" + shockwave + camera shake
-  cta: 76,
+  memang: 42, // letters pop across the spoken "Memang" (f43-f58)
+  surr: 58, // "SURRR..." pops on the spoken "sur" + shockwave + camera shake
+  cta: 80,
 };
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
@@ -509,7 +509,7 @@ export const PromoSurr: React.FC = () => {
             <Word
               text="MEMANG"
               start={T.memang}
-              gap={2}
+              gap={2.5}
               size={165}
               face="#ffffff"
               sideNear="#ff5a4a"
@@ -520,7 +520,7 @@ export const PromoSurr: React.FC = () => {
               <Word
                 text="SURRR..."
                 start={T.surr}
-                gap={3}
+                gap={2.2}
                 size={185}
                 face="#fff176"
                 sideNear="#ffb300"
