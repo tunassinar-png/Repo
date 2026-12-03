@@ -233,44 +233,24 @@ const Captions: React.FC = () => {
   );
 };
 
-const BrandChip: React.FC = () => (
-  <div
-    style={{
-      position: 'absolute',
-      top: 150,
-      left: 54,
-      display: 'flex',
-      alignItems: 'center',
-      gap: 14,
-      padding: '12px 26px 12px 14px',
-      borderRadius: 60,
-      background: 'rgba(42,12,5,0.78)',
-      border: `3px solid ${C.gold}`,
-      fontFamily: FONT,
-      fontWeight: 900,
-      fontSize: 34,
-      letterSpacing: 2,
-      color: C.gold,
-    }}
-  >
-    <div
-      style={{
-        width: 46,
-        height: 46,
-        borderRadius: '50%',
-        background: C.gold,
-        color: C.bg,
-        display: 'grid',
-        placeItems: 'center',
-        fontSize: 26,
-        letterSpacing: 0,
-      }}
-    >
-      TI
-    </div>
-    WARISAN TOK IBU
-  </div>
-);
+const CornerBrand: React.FC = () => {
+  const f = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const bob = Math.sin((f / fps) * Math.PI * 1.5) * 4;
+  const inO = interpolate(f, [0, 10], [0, 1], clamp);
+  return (
+    <>
+      {/* logo — penjuru kiri atas */}
+      <div style={{position: 'absolute', top: 130, left: 36, width: 175, height: 175, opacity: inO, transform: `translateY(${bob}px)`, filter: 'drop-shadow(0 8px 10px rgba(0,0,0,0.55))'}}>
+        <img src={staticFile('img/logo.png')} style={{width: '100%', height: '100%', borderRadius: '50%', border: `5px solid ${C.cream}`, boxSizing: 'border-box'}} />
+      </div>
+      {/* poster — penjuru kanan atas */}
+      <div style={{position: 'absolute', top: 130, right: 36, width: 175, opacity: inO, transform: `translateY(${-bob}px) rotate(3deg)`, filter: 'drop-shadow(0 8px 10px rgba(0,0,0,0.55))'}}>
+        <img src={staticFile('img/poster.jpg')} style={{display: 'block', width: '100%', borderRadius: 14, border: `5px solid ${C.gold}`, boxSizing: 'border-box'}} />
+      </div>
+    </>
+  );
+};
 
 const Flash: React.FC<{at: number}> = ({at}) => {
   const f = useCurrentFrame();
@@ -478,7 +458,7 @@ export const IklanGulai: React.FC<IklanProps> = ({hasVo = false}) => {
       <Sequence from={405} durationInFrames={225}><SceneEase /></Sequence>
       <Sequence from={630} durationInFrames={270}><SceneOffer /></Sequence>
 
-      <BrandChip />
+      <CornerBrand />
       <Captions />
       {[90, 210, 405, 630].map((at) => (
         <Flash key={at} at={at} />
