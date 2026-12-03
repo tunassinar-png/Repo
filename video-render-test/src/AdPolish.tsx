@@ -31,9 +31,10 @@ const SRC_CUTS = [1.77, 3.48, 5.72, 8.55, 9.37, 11.72, 13.63, 15.78, 18.87, 22.0
 const CUTS = SRC_CUTS.map((c) => (c >= X ? c + EXT : c));
 
 const T = {
-  tagHarga: {start: f(6.55), exit: f(8.25)},
+  tagDaging: {start: f(7.0), exit: f(8.35)}, // minit 0:07: "Daging Tempatan + Batang Pisang Segar"
   wow: {start: f(11.1), exit: X + 90},
   tagReady: {start: f(13.95) + EXT, exit: f(15.45) + EXT},
+  tagLaku: {start: f(27.0), exit: f(28.7)}, // minit 0:27: "Produk Laku Keras!" (besar, tengah frame)
   tagTuang: {start: f(17.0), exit: f(18.4)}, // minit 0:17 (masa keluaran): "Tuang dalam pinggan.. siap untuk dimakan"
 };
 
@@ -303,9 +304,10 @@ export const AdPolish: React.FC = () => (
       <Base />
     </ShrinkWrap>
     <Subtitles toFrame={toFrame} />
-    <Tag text="Harga Istimewa!" kind="gold" y={330} start={T.tagHarga.start} exit={T.tagHarga.exit} from="right" />
+    <Tag text={"Daging Tempatan +\nBatang Pisang Segar"} kind="red" y={330} size={56} start={T.tagDaging.start} exit={T.tagDaging.exit} from="right" />
     <Wow />
     <Tag text="Ready to Eat" kind="red" y={96} start={T.tagReady.start} exit={T.tagReady.exit} from="left" align="left" />
+    <Tag text="Produk Laku Keras!" kind="red" y={885} size={92} start={T.tagLaku.start} exit={T.tagLaku.exit} from="left" />
     <Tag text={"Tuang dalam pinggan..\nsiap untuk dimakan"} kind="gold" y={236} size={48} start={T.tagTuang.start} exit={T.tagTuang.exit} from="right" align="left" />
   </AbsoluteFill>
 );

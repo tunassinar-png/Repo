@@ -17,7 +17,7 @@ rng = np.random.default_rng(7)
 HOLD_AT, HOLD = 11.72, 3.0   # tahan 3s pada slide tawaran (muzik sahaja); selepas ini semua masa anjak +3s
 _CUTS = [1.77, 3.48, 5.72, 8.55, 9.37, 11.72, 13.63, 15.78, 18.87, 22.07, 23.90, 26.23, 27.45, 29.03, 30.78]
 CUTS = [c + HOLD if c >= HOLD_AT else c for c in _CUTS]
-TAGS = [6.0, 13.85 + HOLD]   # masa tag pop (saat)
+TAGS = [7.0, 13.85 + HOLD, 27.0]   # masa tag pop (saat): 7.0 daging tempatan, 16.85 Ready to Eat, 27.0 Produk Laku Keras!
 WOW_T = 11.12                # 'wow' bermula (saat)
 VOICE_DB = float(os.environ.get('VOICE_DB', -42))   # ambang pengesanan suara (dB)
 MUSIC_LOUD = 2.4             # kelantangan muzik bila tiada suara
