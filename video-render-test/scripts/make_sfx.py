@@ -1,7 +1,7 @@
 """Bina trek audio akhir untuk AdPolish: audio asal + whoosh pada setiap tukar slide,
 pop pada tag, dan 'wow' + kilauan apabila voice over sebut 'beli 2 percuma 1'.
 
-Guna: python3 make_sfx.py <video_asal> <wow.mp3> <output.wav> <durasi_saat>
+Guna: python3 make_sfx.py <video_asal> <wow.mp3> <output.wav> <durasi_saat> [muzik.wav]
 """
 import subprocess, sys
 import numpy as np
@@ -15,6 +15,9 @@ rng = np.random.default_rng(7)
 CUTS = [1.77, 3.48, 5.72, 8.55, 9.37, 11.72, 13.63, 15.78, 18.87, 22.07, 23.90, 26.23, 27.45, 29.03, 30.78]
 TAGS = [6.0, 13.85]          # masa tag pop (saat)
 WOW_T = 11.12                # 'wow' bermula (saat)
+VOICE_DB = -42               # ambang pengesanan suara (dB)
+MUSIC_LOUD = 2.2             # kelantangan muzik bila tiada suara
+MUSIC_SOFT = 0.20            # kelantangan muzik semasa suara
 
 
 def load(path):
@@ -121,6 +124,31 @@ place(fx, bling(), WOW_T + 0.04)
 place(fx, whoosh(0.5, True, 0.5), WOW_T - 0.42)    # naik menuju 'wow'
 
 mix = orig * 0.72 + fx
+
+# ---- muzik latar dengan ducking mengikut suara ----
+if len(sys.argv) > 5:
+    from scipy import ndimage
+    mus = load(sys.argv[5])
+    mus = mus[:, :N] if mus.shape[1] >= N else np.pad(mus, ((0, 0), (0, N - mus.shape[1])))
+    # aktiviti suara dari audio asal (RMS 10ms)
+    hop = SR // 100
+    mono = orig.mean(axis=0)
+    nfr = N // hop
+    rms_db = 20 * np.log10(np.sqrt(np.mean(mono[:nfr * hop].reshape(nfr, hop) ** 2, axis=1)) + 1e-9)
+    act = (rms_db > VOICE_DB).astype(float)
+    act = ndimage.maximum_filter1d(act, size=int(0.12 * 100))               # tutup jurang kecil
+    act = ndimage.uniform_filter1d(act, size=int(0.30 * 100), mode='nearest')   # jangkaan + tahan
+    act = np.clip(act * 1.6, 0, 1)
+    # lancarkan: serang cepat, lepas perlahan
+    g = np.zeros(nfr); cur = 0.0
+    for i in range(nfr):
+        a = 0.35 if act[i] > cur else 0.07
+        cur += (act[i] - cur) * a
+        g[i] = cur
+    duck = np.interp(np.arange(N) / SR, (np.arange(nfr) + 0.5) / 100, g)
+    gain = MUSIC_LOUD + (MUSIC_SOFT - MUSIC_LOUD) * duck                    # lantang bila senyap
+    mix = mix + mus * gain
+    print('muzik: purata gain', round(float(gain.mean()), 3), 'peratus suara', round(float(act.mean()), 2))
 # had puncak lembut
 # float -> wav 16-bit; had puncak dibuat oleh ffmpeg alimiter semasa mux
 peak = float(np.max(np.abs(mix)))
