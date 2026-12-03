@@ -16,8 +16,8 @@ CUTS = [1.77, 3.48, 5.72, 8.55, 9.37, 11.72, 13.63, 15.78, 18.87, 22.07, 23.90, 
 TAGS = [6.0, 13.85]          # masa tag pop (saat)
 WOW_T = 11.12                # 'wow' bermula (saat)
 VOICE_DB = -42               # ambang pengesanan suara (dB)
-MUSIC_LOUD = 2.2             # kelantangan muzik bila tiada suara
-MUSIC_SOFT = 0.20            # kelantangan muzik semasa suara
+MUSIC_LOUD = 3.1             # kelantangan muzik bila tiada suara
+MUSIC_SOFT = 0.28            # kelantangan muzik semasa suara
 
 
 def load(path):
