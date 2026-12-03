@@ -2,7 +2,9 @@ import React from 'react';
 import {
   AbsoluteFill,
   Easing,
+  Freeze,
   OffthreadVideo,
+  Sequence,
   interpolate,
   spring,
   staticFile,
@@ -11,19 +13,26 @@ import {
 } from 'remotion';
 import {fontFamily} from './font';
 
-// Video asal (35.68s) ditingkatkan kualitinya, durasi TIDAK diubah (2141 frame @ 60fps).
-// Tambahan minimum: kesan tukar slide, 2 tag, dan kesan "WOW" pada "beli 2 percuma 1".
-// Audio (asal + SFX) dibina berasingan dengan scripts/make_sfx.py lalu di-mux.
+// Video asal (35.68s) ditingkatkan kualitinya. Satu-satunya pemanjangan: 3s "tahan" pada slide tawaran
+// (beli 2 percuma 1) selepas "WOW" supaya muzik latar kedengaran jelas tanpa suara.
+// 3 saat pertama kekal asal (suara jelas). Audio dibina berasingan dengan scripts/make_sfx.py lalu di-mux.
 const FPS = 60;
 const f = (s: number) => Math.round(s * FPS);
 
-// Masa tukar slide (saat) — sama dengan scripts/make_sfx.py
-const CUTS = [1.77, 3.48, 5.72, 8.55, 9.37, 11.72, 13.63, 15.78, 18.87, 22.07, 23.9, 26.23, 27.45, 29.03, 30.78].map(f);
+export const AD_FRAMES = 2141;
+const X = f(11.72); // slide tawaran berakhir di sini (potongan ke klip seterusnya)
+const EXT = f(3); // tempoh tahan (muzik sahaja)
+export const TOTAL_FRAMES = AD_FRAMES + EXT;
+
+// Masa tukar slide (saat, mengikut video asal) — sama dengan scripts/make_sfx.py.
+// Potongan pada X ditukar menjadi tahan, jadi kesan tukar berlaku selepas tahan.
+const SRC_CUTS = [1.77, 3.48, 5.72, 8.55, 9.37, 11.72, 13.63, 15.78, 18.87, 22.07, 23.9, 26.23, 27.45, 29.03, 30.78].map(f);
+const CUTS = SRC_CUTS.map((c) => (c >= X ? c + EXT : c));
 
 const T = {
   tagHarga: {start: f(6.55), exit: f(8.25)},
-  wow: {start: f(11.1), exit: f(12.05)},
-  tagReady: {start: f(13.95), exit: f(15.45)},
+  wow: {start: f(11.1), exit: X + 90},
+  tagReady: {start: f(13.95) + EXT, exit: f(15.45) + EXT},
 };
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
@@ -50,19 +59,51 @@ const useTransition = () => {
   };
 };
 
+const Hold = {from: X, dur: EXT};
+
 const Base: React.FC = () => {
   const t = useTransition();
+  const frame = useCurrentFrame();
+  const hl = frame - Hold.from;
+  const inHold = hl >= 0 && hl < Hold.dur;
+  const holdZoom = inHold ? 1 + 0.04 * outCubic(hl / Hold.dur) : 1;
+  const holdSweep = inHold ? (hl - 75) / 26 : -1; // satu sapuan cahaya di tengah tahan
   return (
     <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
       <AbsoluteFill
         style={{
-          scale: t.scale,
+          scale: t.scale * holdZoom,
           translate: `${t.tx}px 0px`,
           filter: t.blur > 0.05 ? `blur(${t.blur}px)` : undefined,
         }}
       >
-        <OffthreadVideo src={staticFile('ads/base_1080.mp4')} muted style={{width: 1080, height: 1920}} />
+        <Sequence from={0} durationInFrames={X}>
+          <OffthreadVideo src={staticFile('ads/base_1080.mp4')} muted style={{width: 1080, height: 1920}} />
+        </Sequence>
+        <Sequence from={X} durationInFrames={EXT}>
+          <Freeze frame={0}>
+            <OffthreadVideo
+              src={staticFile('ads/base_1080.mp4')}
+              startFrom={X - 1}
+              muted
+              style={{width: 1080, height: 1920}}
+            />
+          </Freeze>
+        </Sequence>
+        <Sequence from={X + EXT}>
+          <OffthreadVideo src={staticFile('ads/base_1080.mp4')} startFrom={X} muted style={{width: 1080, height: 1920}} />
+        </Sequence>
       </AbsoluteFill>
+      {holdSweep >= 0 && holdSweep <= 1 ? (
+        <AbsoluteFill
+          style={{
+            mixBlendMode: 'screen',
+            opacity: 0.35 * Math.sin(Math.PI * holdSweep),
+            background: 'linear-gradient(105deg, transparent 38%, rgba(255,255,255,0.5) 50%, transparent 62%)',
+            translate: `${interpolate(holdSweep, [0, 1], [-1100, 1100])}px 0px`,
+          }}
+        />
+      ) : null}
       {t.sweep >= 0 && t.sweep <= 1 ? (
         <AbsoluteFill
           style={{

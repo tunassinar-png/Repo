@@ -12,8 +12,10 @@ src, wow_mp3, out, dur = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4
 N = int(SR * dur)
 rng = np.random.default_rng(7)
 
-CUTS = [1.77, 3.48, 5.72, 8.55, 9.37, 11.72, 13.63, 15.78, 18.87, 22.07, 23.90, 26.23, 27.45, 29.03, 30.78]
-TAGS = [6.0, 13.85]          # masa tag pop (saat)
+HOLD_AT, HOLD = 11.72, 3.0   # tahan 3s pada slide tawaran (muzik sahaja); selepas ini semua masa anjak +3s
+_CUTS = [1.77, 3.48, 5.72, 8.55, 9.37, 11.72, 13.63, 15.78, 18.87, 22.07, 23.90, 26.23, 27.45, 29.03, 30.78]
+CUTS = [c + HOLD if c >= HOLD_AT else c for c in _CUTS]
+TAGS = [6.0, 13.85 + HOLD]   # masa tag pop (saat)
 WOW_T = 11.12                # 'wow' bermula (saat)
 VOICE_DB = -42               # ambang pengesanan suara (dB)
 MUSIC_LOUD = 2.4             # kelantangan muzik bila tiada suara
@@ -109,6 +111,9 @@ def wow_voice(path, gain=1.0):
 orig = load(src)
 sos = signal.butter(2, 70, btype='high', fs=SR, output='sos')
 orig = signal.sosfilt(sos, orig, axis=1)
+# sisip senyap (HOLD) pada HOLD_AT supaya suara asal kekal sejajar dengan video
+_i = int(HOLD_AT * SR)
+orig = np.concatenate([orig[:, :_i], np.zeros((2, int(HOLD * SR))), orig[:, _i:]], axis=1)
 orig = orig[:, :N] if orig.shape[1] >= N else np.pad(orig, ((0, 0), (0, N - orig.shape[1])))
 
 fx = np.zeros((2, N))
@@ -122,6 +127,7 @@ place(fx, wow_voice(wow_mp3, 1.35), WOW_T - WOW_LEAD)
 place(fx, boom(), WOW_T - 0.05)
 place(fx, bling(), WOW_T + 0.04)
 place(fx, whoosh(0.5, True, 0.5), WOW_T - 0.42)    # naik menuju 'wow'
+place(fx, whoosh(0.4, False, 0.22), HOLD_AT + 1.25 - 0.2)   # sapuan cahaya semasa tahan
 
 mix = orig * 0.72 + fx
 

@@ -35,7 +35,7 @@ export const Root: React.FC = () => (
     <Composition
       id="AdPolish"
       component={AdPolish}
-      durationInFrames={2141}
+      durationInFrames={2141 + 180}
       fps={60}
       width={1080}
       height={1920}
