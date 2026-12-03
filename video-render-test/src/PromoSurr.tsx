@@ -13,6 +13,7 @@ import {
 } from 'remotion';
 import {Audio} from '@remotion/media';
 import {fontFamily} from './font';
+import {TraditionalBackground} from './TraditionalBackground';
 
 // ---- Layout (1080 x 1920) ----
 const PACK_W = 500;
@@ -22,7 +23,7 @@ const DISH = 470;
 const DISH_C = {x: 705, y: 1010};
 const TEXT_C = {x: 540, y: 1500};
 
-// ---- Timeline: 120 frames @ 30fps = 4s ----
+// ---- Timeline: 180 frames @ 30fps = 6s (speech ends ~3.6s, then ~2.4s hold on text + phone number) ----
 // Voice-over (ms-MY-YasminNeural). Frame numbers come from the measured speech of each clip:
 //   vo1 "Warisan Tok Ibu." plays from frame 9  -> Warisan f16, Tok f35, Ibu f41, ends ~f55
 //   vo2 "Menggamit kenangan lalu." plays from frame 57 -> Menggamit f64, kenangan f80, lalu f93, ends ~f108
@@ -37,7 +38,7 @@ const T = {
   w1: 63, // "MENGGAMIT" letters pop across the spoken word (f64-f77)
   w2: 79, // "KENANGAN" (f80-f92)
   impact: 93, // "LALU" lands big on the spoken "lalu" + shockwave + camera shake
-  cta: 104,
+  cta: 112, // big WhatsApp strip springs in; scene shifts up to make room, then holds to the end
 };
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
@@ -193,12 +194,14 @@ export const PromoSurr: React.FC = () => {
   const pPack = sp(T.pack, 9, 80, 1);
   const pDish = sp(T.dish, 9, 90, 1);
   const pBrand = sp(0, 14);
-  const pCta = sp(T.cta, 14);
+  const pCta = sp(T.cta, 11, 120, 0.8);
 
   // ---- camera: slow orbit + push-out + shake when LALU lands ----
   const orbitY = Math.sin(frame / 22) * 7;
   const orbitX = 5 + Math.sin(frame / 31) * 2;
-  const zoom = interpolate(frame, [0, 22, 120], [1.12, 1.0, 1.05], {...clamp, easing: smooth});
+  const zoom = interpolate(frame, [0, 22, 180], [1.12, 1.0, 1.04], {...clamp, easing: smooth});
+  // after the last word, lift the whole 3D scene a little so the phone number gets its own clear space
+  const shiftUp = interpolate(frame, [T.cta - 2, T.cta + 16], [0, -45], {...clamp, easing: smooth});
   const shakeT = frame - T.impact;
   const shake = shakeT >= 0 && shakeT < 12 ? Math.sin(shakeT * 3.1) * 16 * (1 - shakeT / 12) : 0;
   const shakeY = shakeT >= 0 && shakeT < 12 ? Math.cos(shakeT * 2.7) * 10 * (1 - shakeT / 12) : 0;
@@ -219,30 +222,15 @@ export const PromoSurr: React.FC = () => {
   // ---- text pop effects ----
   const shock = interpolate(frame, [T.impact, T.impact + 16], [0, 1], {...clamp, easing: smooth});
   const flash = interpolate(frame, [T.impact, T.impact + 3, T.impact + 14], [0, 0.55, 0], clamp);
-  const rayRotate = frame * 0.6;
 
   return (
-    <AbsoluteFill style={{fontFamily, background: '#06361a', overflow: 'hidden'}}>
+    <AbsoluteFill style={{fontFamily, background: '#230b05', overflow: 'hidden'}}>
       {/* voice-over: female Malay (ms-MY-YasminNeural), two clips timed to the on-screen text */}
       <Audio src={staticFile('vo/vo1.mp3')} from={VO.vo1From} volume={1} />
       <Audio src={staticFile('vo/vo2.mp3')} from={VO.vo2From} volume={1} />
 
-      {/* background */}
-      <AbsoluteFill style={{background: 'radial-gradient(ellipse at 50% 42%, #2bb255 0%, #12713a 46%, #06361a 100%)'}} />
-      <div
-        style={{
-          position: 'absolute',
-          left: 540 - 1500,
-          top: 1050 - 1500,
-          width: 3000,
-          height: 3000,
-          rotate: `${rayRotate}deg`,
-          background: 'repeating-conic-gradient(from 0deg, rgba(255,215,100,0.14) 0deg 9deg, rgba(255,215,100,0) 9deg 18deg)',
-          WebkitMaskImage: 'radial-gradient(circle, #000 10%, transparent 48%)',
-          maskImage: 'radial-gradient(circle, #000 10%, transparent 48%)',
-        }}
-      />
-      <AbsoluteFill style={{background: 'radial-gradient(ellipse at 50% 50%, transparent 52%, rgba(0,0,0,0.5) 100%)'}} />
+      {/* background: classic Malay look (songket, pucuk rebung, flower medallion) */}
+      <TraditionalBackground />
 
       {/* floating sparkles */}
       {Array.from({length: 14}).map((_, i) => {
@@ -314,7 +302,7 @@ export const PromoSurr: React.FC = () => {
             inset: 0,
             transformStyle: 'preserve-3d',
             transformOrigin: '50% 55%',
-            transform: `translate(${shake}px, ${shakeY}px) rotateX(${orbitX}deg) rotateY(${orbitY}deg) scale(${zoom})`,
+            transform: `translate(${shake}px, ${shakeY + shiftUp}px) rotateX(${orbitX}deg) rotateY(${orbitY}deg) scale(${zoom})`,
           }}
         >
           {/* glow behind the product */}
@@ -548,35 +536,56 @@ export const PromoSurr: React.FC = () => {
       {/* flash on impact */}
       <AbsoluteFill style={{background: '#fff6c2', opacity: flash, mixBlendMode: 'screen'}} />
 
-      {/* closing CTA */}
-      <div
-        style={{
-          position: 'absolute',
-          left: 110,
-          top: 1745,
-          width: 860,
-          height: 130,
-          borderRadius: 65,
-          background: 'linear-gradient(180deg, #2fd05c, #0e7a32)',
-          border: '6px solid #fff7d1',
-          boxShadow: '0 14px 30px rgba(0,0,0,0.5)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 22,
-          opacity: interpolate(pCta, [0, 0.4], [0, 1], clamp),
-          translate: `0px ${interpolate(pCta, [0, 1], [110, 0])}px`,
-        }}
-      >
-        <svg width="84" height="84" viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="12" fill="#fff" />
-          <path
-            fill="#1faa4d"
-            d="M12 4.2a7.7 7.7 0 0 0-6.6 11.7L4.3 19.8l4-1.05A7.7 7.7 0 1 0 12 4.2zm4.2 10.7c-.2.55-1.1 1-1.5 1.05-.4.05-.9.1-2.9-.7-2.4-1-3.9-3.4-4-3.6-.1-.15-.95-1.25-.95-2.4 0-1.15.6-1.7.8-1.95.2-.2.45-.3.6-.3h.45c.15 0 .35-.05.55.4.2.5.7 1.7.75 1.8.05.1.1.25 0 .4-.1.15-.15.25-.3.4l-.4.5c-.1.1-.25.25-.1.5.15.25.65 1.1 1.4 1.75.95.85 1.75 1.1 2 1.25.25.1.4.1.55-.05.15-.2.65-.75.8-1 .2-.25.35-.2.6-.1l1.7.8c.25.1.4.2.5.3.05.15.05.65-.15 1.2z"
+      {/* closing CTA: big, clear phone number held until the end */}
+      {frame >= T.cta && (
+        <div
+          style={{
+            position: 'absolute',
+            left: 50,
+            top: 1665,
+            width: 980,
+            height: 220,
+            borderRadius: 110,
+            overflow: 'hidden',
+            background: 'linear-gradient(180deg, #34d964, #0e7a32)',
+            border: '7px solid #fff7d1',
+            boxShadow: `0 16px 34px rgba(0,0,0,0.5), 0 0 ${28 + 18 * Math.sin((frame - T.cta) / 6)}px rgba(255,236,140,0.55)`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 30,
+            opacity: interpolate(pCta, [0, 0.3], [0, 1], clamp),
+            translate: `0px ${interpolate(pCta, [0, 1], [180, 0])}px`,
+            scale:
+              interpolate(pCta, [0, 1], [0.75, 1]) *
+              (frame > T.cta + 24 ? 1 + 0.015 * Math.sin((frame - T.cta) / 5) : 1),
+          }}
+        >
+          {/* moving shine across the strip */}
+          <div
+            style={{
+              position: 'absolute',
+              top: -20,
+              bottom: -20,
+              width: 130,
+              left: interpolate((frame - T.cta - 18) % 54, [0, 54], [-260, 1200], clamp),
+              background: 'linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.5), rgba(255,255,255,0))',
+              rotate: '18deg',
+            }}
           />
-        </svg>
-        <span style={{fontSize: 76, lineHeight: 1, color: '#fff7c2', textShadow: '0 4px 0 #0a4d20'}}>0174715578</span>
-      </div>
+          <svg width="128" height="128" viewBox="0 0 24 24" style={{flexShrink: 0}}>
+            <circle cx="12" cy="12" r="12" fill="#fff" />
+            <path
+              fill="#1faa4d"
+              d="M12 4.2a7.7 7.7 0 0 0-6.6 11.7L4.3 19.8l4-1.05A7.7 7.7 0 1 0 12 4.2zm4.2 10.7c-.2.55-1.1 1-1.5 1.05-.4.05-.9.1-2.9-.7-2.4-1-3.9-3.4-4-3.6-.1-.15-.95-1.25-.95-2.4 0-1.15.6-1.7.8-1.95.2-.2.45-.3.6-.3h.45c.15 0 .35-.05.55.4.2.5.7 1.7.75 1.8.05.1.1.25 0 .4-.1.15-.15.25-.3.4l-.4.5c-.1.1-.25.25-.1.5.15.25.65 1.1 1.4 1.75.95.85 1.75 1.1 2 1.25.25.1.4.1.55-.05.15-.2.65-.75.8-1 .2-.25.35-.2.6-.1l1.7.8c.25.1.4.2.5.3.05.15.05.65-.15 1.2z"
+            />
+          </svg>
+          <div style={{textAlign: 'left', position: 'relative'}}>
+            <div style={{fontSize: 42, lineHeight: 1, color: '#fff'}}>Tempah sekarang di WhatsApp:</div>
+            <div style={{fontSize: 118, lineHeight: 1.05, color: '#fff7c2', textShadow: '0 6px 0 #0a4d20'}}>0174715578</div>
+          </div>
+        </div>
+      )}
     </AbsoluteFill>
   );
 };

@@ -25,7 +25,7 @@ export const Root: React.FC = () => (
     <Composition
       id="PromoSurr"
       component={PromoSurr}
-      durationInFrames={120}
+      durationInFrames={180}
       fps={30}
       width={1080}
       height={1920}
