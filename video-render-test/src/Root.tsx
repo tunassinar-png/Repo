@@ -3,6 +3,7 @@ import {Composition} from 'remotion';
 import {TestVideo} from './TestVideo';
 import {PromoGulai} from './PromoGulai';
 import {PromoSurr} from './PromoSurr';
+import {ReadyToEat} from './ReadyToEat';
 
 export const Root: React.FC = () => (
   <>
@@ -26,6 +27,14 @@ export const Root: React.FC = () => (
       id="PromoSurr"
       component={PromoSurr}
       durationInFrames={180}
+      fps={30}
+      width={1080}
+      height={1920}
+    />
+    <Composition
+      id="ReadyToEat"
+      component={ReadyToEat}
+      durationInFrames={300}
       fps={30}
       width={1080}
       height={1920}
