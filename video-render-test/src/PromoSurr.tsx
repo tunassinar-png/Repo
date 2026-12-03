@@ -22,22 +22,22 @@ const DISH = 470;
 const DISH_C = {x: 705, y: 1010};
 const TEXT_C = {x: 540, y: 1500};
 
-// ---- Timeline: 90 frames @ 30fps = 3s ----
+// ---- Timeline: 120 frames @ 30fps = 4s ----
 // Voice-over (ms-MY-YasminNeural). Frame numbers come from the measured speech of each clip:
-//   vo1 "Warisan Tok Ibu." plays from frame 2  -> Warisan f7, Tok f24, Ibu f30, ends ~f42
-//   vo2 "Menggamit kenangan lalu." plays from frame 37 -> Menggamit f43, kenangan f57, lalu f68 (ends ~f81)
+//   vo1 "Warisan Tok Ibu." plays from frame 9  -> Warisan f16, Tok f35, Ibu f41, ends ~f55
+//   vo2 "Menggamit kenangan lalu." plays from frame 57 -> Menggamit f64, kenangan f80, lalu f93, ends ~f108
 const VO = {
-  vo1From: 2,
-  vo2From: 37,
-  brandWords: [7, 24, 30], // Warisan, Tok, Ibu
+  vo1From: 9,
+  vo2From: 57,
+  brandWords: [16, 35, 41], // Warisan, Tok, Ibu
 };
 const T = {
   pack: 0,
-  dish: 12,
-  w1: 42, // "MENGGAMIT" letters pop across the spoken word (f43-f55)
-  w2: 56, // "KENANGAN" (f57-f67)
-  impact: 68, // "LALU" lands big on the spoken "lalu" + shockwave + camera shake
-  cta: 80,
+  dish: 16,
+  w1: 63, // "MENGGAMIT" letters pop across the spoken word (f64-f77)
+  w2: 79, // "KENANGAN" (f80-f92)
+  impact: 93, // "LALU" lands big on the spoken "lalu" + shockwave + camera shake
+  cta: 104,
 };
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
@@ -198,7 +198,7 @@ export const PromoSurr: React.FC = () => {
   // ---- camera: slow orbit + push-out + shake when LALU lands ----
   const orbitY = Math.sin(frame / 22) * 7;
   const orbitX = 5 + Math.sin(frame / 31) * 2;
-  const zoom = interpolate(frame, [0, 22, 90], [1.12, 1.0, 1.05], {...clamp, easing: smooth});
+  const zoom = interpolate(frame, [0, 22, 120], [1.12, 1.0, 1.05], {...clamp, easing: smooth});
   const shakeT = frame - T.impact;
   const shake = shakeT >= 0 && shakeT < 12 ? Math.sin(shakeT * 3.1) * 16 * (1 - shakeT / 12) : 0;
   const shakeY = shakeT >= 0 && shakeT < 12 ? Math.cos(shakeT * 2.7) * 10 * (1 - shakeT / 12) : 0;
@@ -510,7 +510,7 @@ export const PromoSurr: React.FC = () => {
             <Word
               text="MENGGAMIT"
               start={T.w1}
-              gap={1.5}
+              gap={1.9}
               size={125}
               face="#ffffff"
               sideNear="#ff5a4a"
@@ -521,7 +521,7 @@ export const PromoSurr: React.FC = () => {
               <Word
                 text="KENANGAN"
                 start={T.w2}
-                gap={1.4}
+                gap={1.7}
                 size={125}
                 face="#ffffff"
                 sideNear="#ff5a4a"
@@ -533,7 +533,7 @@ export const PromoSurr: React.FC = () => {
               <Word
                 text="LALU"
                 start={T.impact}
-                gap={3}
+                gap={4}
                 size={185}
                 face="#fff176"
                 sideNear="#ffb300"
