@@ -3,6 +3,7 @@ import {
   AbsoluteFill,
   Easing,
   Freeze,
+  Img,
   OffthreadVideo,
   Sequence,
   interpolate,
@@ -193,6 +194,45 @@ const Tag: React.FC<{
   );
 };
 
+// ---------- Kad foto (lembu / batang pisang) bersama tag 0:07 ----------
+const PhotoCard: React.FC<{
+  src: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  rot: number;
+  start: number;
+  exit: number;
+  delay?: number;
+}> = ({src, x, y, w, h, rot, start, exit, delay = 0}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  if (frame < start + delay || frame > exit + 14) return null;
+  const p = spring({frame: frame - start - delay, fps, config: {damping: 11, stiffness: 170, mass: 0.7}});
+  const out = interpolate(frame, [exit, exit + 12], [0, 1], clamp);
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: x,
+        top: y,
+        width: w,
+        height: h,
+        borderRadius: 26,
+        border: '8px solid #fff',
+        boxShadow: '0 8px 0 rgba(0,0,0,0.35), 0 18px 28px rgba(0,0,0,0.5)',
+        overflow: 'hidden',
+        opacity: 1 - out,
+        transform: `translateY(${(1 - p) * 120 + out * 24}px) rotate(${rot}deg) scale(${(0.4 + 0.6 * p) * (1 - 0.2 * out)})`,
+        background: '#000',
+      }}
+    >
+      <Img src={staticFile(src)} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
+    </div>
+  );
+};
+
 // ---------- WOW: letusan cahaya + teks pop + percikan ----------
 const SPARKS = Array.from({length: 14}, (_, i) => ({
   a: (i / 14) * Math.PI * 2 + (i % 2) * 0.2,
@@ -305,6 +345,8 @@ export const AdPolish: React.FC = () => (
     </ShrinkWrap>
     <Subtitles toFrame={toFrame} />
     <Tag text={"Daging Tempatan +\nBatang Pisang Segar"} kind="red" y={330} size={56} start={T.tagDaging.start} exit={T.tagDaging.exit} from="right" />
+    <PhotoCard src="photos/lembu.jpg" x={176} y={522} w={340} h={226} rot={-3} start={T.tagDaging.start} exit={T.tagDaging.exit} delay={4} />
+    <PhotoCard src="photos/batang-pisang.jpg" x={564} y={522} w={340} h={226} rot={3} start={T.tagDaging.start} exit={T.tagDaging.exit} delay={9} />
     <Wow />
     <Tag text="Ready to Eat" kind="red" y={96} start={T.tagReady.start} exit={T.tagReady.exit} from="left" align="left" />
     <Tag text="Produk Laku Keras!" kind="red" y={885} size={92} start={T.tagLaku.start} exit={T.tagLaku.exit} from="left" />
