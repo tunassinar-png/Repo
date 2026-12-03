@@ -257,8 +257,8 @@ export const PromoGulai: React.FC = () => {
         <div style={{display: 'flex', justifyContent: 'center', alignItems: 'flex-end', gap: 8, marginTop: 6}}>
           <span style={{fontSize: 170, lineHeight: 1.15, ...goldText}}>RM</span>
           <span style={{fontSize: 330, lineHeight: 0.95, ...goldText}}>10</span>
-          <span style={{fontSize: 110, lineHeight: 1.3, color: '#fff', textShadow: shadowWhite, marginLeft: 10}}>
-            je!
+          <span style={{fontSize: 80, lineHeight: 1.9, color: '#fff', textShadow: shadowWhite, marginLeft: 10}}>
+            sahaja!
           </span>
         </div>
       </div>
@@ -275,7 +275,7 @@ export const PromoGulai: React.FC = () => {
       >
         <div style={{fontSize: 210, lineHeight: 1, ...goldText}}>BELI 2</div>
         <div style={{fontSize: 130, lineHeight: 1.05, color: '#fff', textShadow: shadowWhite}}>PEK</div>
-        <div style={{fontSize: 56, color: '#ffe9a0', marginTop: 6}}>Sepek RM10 je!</div>
+        <div style={{fontSize: 56, color: '#ffe9a0', marginTop: 6}}>Sepek RM10 sahaja!</div>
       </div>
 
       {/* Headline: phase 3 — percuma 1 pek */}
