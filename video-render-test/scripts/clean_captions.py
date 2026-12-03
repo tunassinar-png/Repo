@@ -15,7 +15,9 @@ import cv2
 SRC, POSTER, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 T0 = float(sys.argv[4]) if len(sys.argv) > 4 else 0.0
 T1 = float(sys.argv[5]) if len(sys.argv) > 5 else 1e9
+import os
 W, H, FPS = 720, 1280, 60
+OUT_W, OUT_H = (int(v) for v in os.environ.get('OUTSIZE', '1080x1920').split('x'))   # cth. OUTSIZE=2160x3840 untuk 4K
 
 # tetingkap masa sari kata lama (saat) -- sama dengan masa lisan; dilebarkan sedikit
 WINDOWS = [(1.80, 2.98), (3.0, 3.80), (3.85, 5.78), (5.70, 6.30), (6.55, 8.05), (8.5, 11.15), (11.7, 15.25),
@@ -164,7 +166,7 @@ print('plat promo daripada', len(plate_frames), 'bingkai; gerak dalam plat:',
 
 enc = subprocess.Popen(
     ['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
-     '-vf', 'scale=1080:1920:flags=lanczos+accurate_rnd+full_chroma_int,cas=strength=0.55,eq=contrast=1.03:saturation=1.08,format=yuv420p',
+     '-vf', f'scale={OUT_W}:{OUT_H}:flags=lanczos+accurate_rnd+full_chroma_int,cas=strength=0.55,eq=contrast=1.03:saturation=1.08,format=yuv420p',
      '-c:v', 'libx264', '-crf', '17', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-g', '60',
      '-movflags', '+faststart', OUT],
     stdin=subprocess.PIPE)
