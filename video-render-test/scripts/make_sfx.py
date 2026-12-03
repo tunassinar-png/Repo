@@ -23,7 +23,8 @@ MUSIC_SOFT = 0.85            # kelantangan muzik semasa suara
 MUSIC_SOFT_END = 0.40        # lebih perlahan semasa suara penutup (kad akhir)
 END_FROM = 30.2              # mula beransur ke paras penutup (saat, selepas anjakan tahan)
 END_VO = (33.85, 36.65)      # suara penutup (perlahan) - muzik diturunkan lebih lanjut
-END_VO_GAIN = 0.26
+END_VO_GAIN = 0.7            # muzik di suara penutup (suara sendiri sudah dikuatkan)
+END_VO_BOOST_DB = 9.0        # kuatkan suara penutup yang perlahan
 
 
 def load(path):
@@ -119,6 +120,11 @@ orig = signal.sosfilt(sos, orig, axis=1)
 _i = int(HOLD_AT * SR)
 orig = np.concatenate([orig[:, :_i], np.zeros((2, int(HOLD * SR))), orig[:, _i:]], axis=1)
 orig = orig[:, :N] if orig.shape[1] >= N else np.pad(orig, ((0, 0), (0, N - orig.shape[1])))
+
+# kuatkan suara penutup (perlahan dalam video asal) dengan lengkung lembut
+_tt = np.arange(N) / SR
+_wb = np.clip(np.minimum((_tt - (END_VO[0] - 0.1)) / 0.2, (END_VO[1] + 0.05 - _tt) / 0.3), 0, 1)
+orig = orig * (1 + (10 ** (END_VO_BOOST_DB / 20) - 1) * _wb)
 
 fx = np.zeros((2, N))
 for i, c in enumerate(CUTS):
