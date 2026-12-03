@@ -12,6 +12,7 @@ import {
   useVideoConfig,
 } from 'remotion';
 import {fontFamily} from './font';
+import {Subtitles} from './Subtitles';
 
 // Video asal (35.68s) ditingkatkan kualitinya. Satu-satunya pemanjangan: 3s "tahan" pada slide tawaran
 // (beli 2 percuma 1) selepas "WOW" supaya muzik latar kedengaran jelas tanpa suara.
@@ -33,6 +34,27 @@ const T = {
   tagHarga: {start: f(6.55), exit: f(8.25)},
   wow: {start: f(11.1), exit: X + 90},
   tagReady: {start: f(13.95) + EXT, exit: f(15.45) + EXT},
+};
+
+// saat (video asal) -> bingkai keluaran (selepas tahan 3s pada X)
+const toFrame = (sec: number) => f(sec) + (f(sec) >= X ? EXT : 0);
+
+// Adegan grafik penuh (poster, promo hijau) dikecilkan supaya sari kata di jalur bawah tidak menutup teks/produk.
+const SHRINK = 0.82;
+const SH = {
+  poster: {a: f(3.48), b: f(5.72), bg: '#2a130a'},
+  promo: {a: f(9.37), b: f(11.12), bg: '#062a18'},
+};
+const useShrink = () => {
+  const frame = useCurrentFrame();
+  let p = 0;
+  let bg = SH.poster.bg;
+  if (frame >= SH.poster.a && frame < SH.poster.b) p = outCubic(Math.min((frame - SH.poster.a) / 12, 1));
+  else if (frame >= SH.promo.a && frame < SH.promo.b + 16) {
+    bg = SH.promo.bg;
+    p = frame < SH.promo.b ? outCubic(Math.min((frame - SH.promo.a) / 12, 1)) : 1 - outCubic((frame - SH.promo.b) / 16);
+  }
+  return {scale: 1 - (1 - SHRINK) * p, p, bg};
 };
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
@@ -78,12 +100,12 @@ const Base: React.FC = () => {
         }}
       >
         <Sequence from={0} durationInFrames={X}>
-          <OffthreadVideo src={staticFile('ads/base_1080.mp4')} muted style={{width: 1080, height: 1920}} />
+          <OffthreadVideo src={staticFile('ads/base_clean_1080.mp4')} muted style={{width: 1080, height: 1920}} />
         </Sequence>
         <Sequence from={X} durationInFrames={EXT}>
           <Freeze frame={0}>
             <OffthreadVideo
-              src={staticFile('ads/base_1080.mp4')}
+              src={staticFile('ads/base_clean_1080.mp4')}
               startFrom={X - 1}
               muted
               style={{width: 1080, height: 1920}}
@@ -91,7 +113,7 @@ const Base: React.FC = () => {
           </Freeze>
         </Sequence>
         <Sequence from={X + EXT}>
-          <OffthreadVideo src={staticFile('ads/base_1080.mp4')} startFrom={X} muted style={{width: 1080, height: 1920}} />
+          <OffthreadVideo src={staticFile('ads/base_clean_1080.mp4')} startFrom={X} muted style={{width: 1080, height: 1920}} />
         </Sequence>
       </AbsoluteFill>
       {holdSweep >= 0 && holdSweep <= 1 ? (
@@ -129,7 +151,8 @@ const Tag: React.FC<{
   kind: 'gold' | 'red';
   size?: number;
   from?: 'left' | 'right';
-}> = ({text, start, exit, y, kind, size = 62, from = 'left'}) => {
+  align?: 'center' | 'left';
+}> = ({text, start, exit, y, kind, size = 62, from = 'left', align = 'center'}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   if (frame < start || frame > exit + 14) return null;
@@ -137,7 +160,7 @@ const Tag: React.FC<{
   const out = interpolate(frame, [exit, exit + 12], [0, 1], clamp);
   const gold = kind === 'gold';
   return (
-    <div style={{position: 'absolute', left: 0, width: 1080, top: y, display: 'flex', justifyContent: 'center'}}>
+    <div style={{position: 'absolute', left: 0, width: 1080, top: y, display: 'flex', justifyContent: align === 'left' ? 'flex-start' : 'center', paddingLeft: align === 'left' ? 44 : 0}}>
       <div
         style={{
           padding: `${size * 0.08}px ${size * 0.55}px ${size * 0.18}px`,
@@ -252,11 +275,33 @@ const Wow: React.FC = () => {
   );
 };
 
+const ShrinkWrap: React.FC<{children: React.ReactNode}> = ({children}) => {
+  const sh = useShrink();
+  return (
+    <AbsoluteFill style={{background: sh.p > 0 ? sh.bg : '#000'}}>
+      <AbsoluteFill
+        style={{
+          transform: `scale(${sh.scale})`,
+          transformOrigin: '50% 0%',
+          borderRadius: 44 * sh.p,
+          overflow: 'hidden',
+          boxShadow: sh.p > 0 ? '0 18px 40px rgba(0,0,0,0.5)' : undefined,
+        }}
+      >
+        {children}
+      </AbsoluteFill>
+    </AbsoluteFill>
+  );
+};
+
 export const AdPolish: React.FC = () => (
   <AbsoluteFill style={{background: '#000'}}>
-    <Base />
+    <ShrinkWrap>
+      <Base />
+    </ShrinkWrap>
+    <Subtitles toFrame={toFrame} />
     <Tag text="Harga Istimewa!" kind="gold" y={330} start={T.tagHarga.start} exit={T.tagHarga.exit} from="right" />
     <Wow />
-    <Tag text="Ready to Eat" kind="red" y={1450} start={T.tagReady.start} exit={T.tagReady.exit} from="left" />
+    <Tag text="Ready to Eat" kind="red" y={96} start={T.tagReady.start} exit={T.tagReady.exit} from="left" align="left" />
   </AbsoluteFill>
 );
