@@ -35,6 +35,7 @@ const T = {
   tagDaging: {start: f(7.0), exit: f(8.35)}, // minit 0:07: "Daging Tempatan + Batang Pisang Segar"
   wow: {start: f(11.1), exit: X + 90},
   tagReady: {start: f(13.95) + EXT, exit: f(15.45) + EXT},
+  soldOut: {start: f(30.0), exit: f(31.0)}, // minit 0:30: cop "SOLD OUT" besar di tengah
   tagLaku: {start: f(27.0), exit: f(28.7)}, // minit 0:27: "Produk Laku Keras!" (besar, tengah frame)
   tagTuang: {start: f(17.0), exit: f(18.4)}, // minit 0:17 (masa keluaran): "Tuang dalam pinggan.. siap untuk dimakan"
 };
@@ -233,6 +234,47 @@ const PhotoCard: React.FC<{
   );
 };
 
+// ---------- SOLD OUT: cop besar di tengah frame ----------
+const SoldOut: React.FC = () => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const {start, exit} = T.soldOut;
+  if (frame < start || frame > exit + 14) return null;
+  const lf = frame - start;
+  const p = spring({frame: lf, fps, config: {damping: 9, stiffness: 280, mass: 0.6}});
+  const out = interpolate(frame, [exit, exit + 12], [0, 1], clamp);
+  const shake = lf > 5 && lf < 20 ? Math.sin(lf * 2.6) * 7 * (1 - (lf - 5) / 15) : 0;
+  const dim = interpolate(frame, [start, start + 6, exit, exit + 12], [0, 0.3, 0.3, 0], clamp);
+  const flash = interpolate(lf, [0, 2, 9], [0, 0.55, 0], clamp);
+  return (
+    <AbsoluteFill style={{pointerEvents: 'none', justifyContent: 'center', alignItems: 'center'}}>
+      <AbsoluteFill style={{background: '#000', opacity: dim}} />
+      <AbsoluteFill style={{background: '#fff', opacity: flash}} />
+      <div
+        style={{
+          padding: '10px 70px 28px',
+          background: 'linear-gradient(180deg, #ff4a3d, #c4101c 60%, #8f0a14)',
+          border: '12px solid #fff',
+          borderRadius: 34,
+          outline: '6px solid #c4101c',
+          boxShadow: '0 14px 0 #5a0a0e, 0 28px 40px rgba(0,0,0,0.6)',
+          fontFamily,
+          fontSize: 172,
+          lineHeight: 1.05,
+          letterSpacing: 4,
+          color: '#fff',
+          textShadow: '0 8px 0 #7a0a12',
+          whiteSpace: 'nowrap',
+          opacity: Math.min(1, lf / 3) * (1 - out),
+          transform: `translateX(${shake}px) rotate(-7deg) scale(${(2.6 - 1.6 * p) * (1 - 0.25 * out)})`,
+        }}
+      >
+        SOLD OUT
+      </div>
+    </AbsoluteFill>
+  );
+};
+
 // ---------- WOW: letusan cahaya + teks pop + percikan ----------
 const SPARKS = Array.from({length: 14}, (_, i) => ({
   a: (i / 14) * Math.PI * 2 + (i % 2) * 0.2,
@@ -347,6 +389,7 @@ export const AdPolish: React.FC = () => (
     <Tag text={"Daging Tempatan +\nBatang Pisang Segar"} kind="red" y={330} size={56} start={T.tagDaging.start} exit={T.tagDaging.exit} from="right" />
     <PhotoCard src="photos/lembu.jpg" x={176} y={522} w={340} h={226} rot={-3} start={T.tagDaging.start} exit={T.tagDaging.exit} delay={4} />
     <PhotoCard src="photos/batang-pisang.jpg" x={564} y={522} w={340} h={226} rot={3} start={T.tagDaging.start} exit={T.tagDaging.exit} delay={9} />
+    <SoldOut />
     <Wow />
     <Tag text="Ready to Eat" kind="red" y={96} start={T.tagReady.start} exit={T.tagReady.exit} from="left" align="left" />
     <Tag text="Produk Laku Keras!" kind="red" y={885} size={92} start={T.tagLaku.start} exit={T.tagLaku.exit} from="left" />

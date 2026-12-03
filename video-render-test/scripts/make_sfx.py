@@ -158,6 +158,8 @@ for t in TAGS:
 WOW_LEAD = 0.208                                   # senyap di awal fail TTS
 place(fx, wow_voice(wow_mp3, 1.35), WOW_T - WOW_LEAD)
 place(fx, boom(), WOW_T - 0.05)
+place(fx, boom(0.8), 30.0 - 0.03)                     # hentaman cop "SOLD OUT" (0:30)
+place(fx, pop(0.5), 30.0)
 place(fx, bling(), WOW_T + 0.04)
 place(fx, whoosh(0.5, True, 0.5), WOW_T - 0.42)    # naik menuju 'wow'
 place(fx, whoosh(0.4, False, 0.22), HOLD_AT + 1.25 - 0.2)   # sapuan cahaya semasa tahan
