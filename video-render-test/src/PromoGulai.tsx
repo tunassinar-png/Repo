@@ -194,10 +194,10 @@ export const PromoGulai: React.FC = () => {
   const strike = interpolate(frame, [T.packC + 14, T.packC + 24], [0, 1], {...clamp, easing: smooth});
 
   return (
-    <AbsoluteFill style={{fontFamily, background: '#4a070b', overflow: 'hidden'}}>
+    <AbsoluteFill style={{fontFamily, background: '#06361a', overflow: 'hidden'}}>
       {/* Background */}
       <AbsoluteFill
-        style={{background: 'radial-gradient(ellipse at 50% 38%, #b5161f 0%, #7a0d13 45%, #3b0509 100%)'}}
+        style={{background: 'radial-gradient(ellipse at 50% 38%, #25a84f 0%, #12713a 45%, #06361a 100%)'}}
       />
       <div
         style={{
