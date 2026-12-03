@@ -123,6 +123,27 @@ _i = int(HOLD_AT * SR)
 orig = np.concatenate([orig[:, :_i], np.zeros((2, int(HOLD * SR))), orig[:, _i:]], axis=1)
 orig = orig[:, :N] if orig.shape[1] >= N else np.pad(orig, ((0, 0), (0, N - orig.shape[1])))
 
+# kuatkan suara lelaki bertanya "Kak, ada lagi tak, Kak?" (perlahan dalam rakaman asal).
+# Tetingkap sempit (masa asal 28.12-29.07s, +HOLD); gain menyesuaikan diri: suku kata paling perlahan naik paling banyak,
+# yang sudah kuat tidak diubah; tidak menyentuh suara kakak sebelum/selepasnya.
+from scipy import ndimage as _nd
+MAN_WIN = (28.12 + HOLD, 29.07 + HOLD)
+MAN_MAXG = float(os.environ.get('MAN_MAXG', 14.0))      # gain maksimum (dB)
+MAN_REL = float(os.environ.get('MAN_REL', -1.0))        # sasaran relatif kepada aras suara biasa (dB)
+_hop = SR // 200                                        # 5ms
+_nf = N // _hop
+_lv = 20 * np.log10(np.sqrt(np.mean(orig[0, :_nf * _hop].reshape(_nf, _hop) ** 2, axis=1)) + 1e-9)
+_lv = 10 * np.log10(_nd.uniform_filter1d(10 ** (_lv / 10), 4, mode='nearest') + 1e-18)    # purata 20ms
+_ref = float(np.percentile(_lv[_lv > -35], 75))          # aras suara biasa
+_gdb = np.clip(_ref + MAN_REL - _lv, 0, MAN_MAXG)
+_gdb = _nd.uniform_filter1d(_gdb, 12, mode='nearest')    # lembutkan 60ms
+_tf = (np.arange(_nf) + 0.5) * _hop / SR
+_mw = np.clip(np.minimum((_tf - (MAN_WIN[0] - 0.04)) / 0.04, (MAN_WIN[1] + 0.03 - _tf) / 0.03), 0, 1)
+_gain_man = np.interp(np.arange(N) / SR, _tf, 10 ** (_gdb * _mw / 20))
+orig = orig * _gain_man
+print('suara lelaki: aras rujukan %.1f dB, gain purata dalam tetingkap %.1f dB' % (
+    _ref, float(np.mean(20 * np.log10(_gain_man[int(MAN_WIN[0] * SR):int(MAN_WIN[1] * SR)])))))
+
 # kuatkan suara penutup (perlahan dalam video asal) dengan lengkung lembut
 _tt = np.arange(N) / SR
 _wb = np.clip(np.minimum((_tt - (END_VO[0] - 0.1)) / 0.2, (END_VO[1] + 0.05 - _tt) / 0.3), 0, 1)
