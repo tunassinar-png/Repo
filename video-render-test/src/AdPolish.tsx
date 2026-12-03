@@ -387,8 +387,8 @@ export const AdPolish: React.FC = () => (
     </ShrinkWrap>
     <Subtitles toFrame={toFrame} />
     <Tag text={"Daging Tempatan +\nBatang Pisang Segar"} kind="red" y={330} size={56} start={T.tagDaging.start} exit={T.tagDaging.exit} from="right" />
-    <PhotoCard src="photos/lembu.jpg" x={176} y={522} w={340} h={226} rot={-3} start={T.tagDaging.start} exit={T.tagDaging.exit} delay={4} />
-    <PhotoCard src="photos/batang-pisang.jpg" x={564} y={522} w={340} h={226} rot={3} start={T.tagDaging.start} exit={T.tagDaging.exit} delay={9} />
+    <PhotoCard src="photos/lembu.jpg" x={45} y={512} w={470} h={313} rot={-3} start={T.tagDaging.start} exit={T.tagDaging.exit} delay={4} />
+    <PhotoCard src="photos/batang-pisang.jpg" x={565} y={512} w={470} h={313} rot={3} start={T.tagDaging.start} exit={T.tagDaging.exit} delay={9} />
     <SoldOut />
     <Wow />
     <Tag text="Ready to Eat" kind="red" y={96} start={T.tagReady.start} exit={T.tagReady.exit} from="left" align="left" />
