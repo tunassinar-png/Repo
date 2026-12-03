@@ -253,10 +253,13 @@ export const PromoGulai: React.FC = () => {
           ...layer(2, T.packB + 4),
         }}
       >
-        <div style={{fontSize: 130, lineHeight: 1, color: '#fff', textShadow: shadowWhite}}>BELI 1 PEK</div>
+        <div style={{fontSize: 120, lineHeight: 1, color: '#fff', textShadow: shadowWhite}}>JOM BELI 1 PEK</div>
         <div style={{display: 'flex', justifyContent: 'center', alignItems: 'flex-end', gap: 8, marginTop: 6}}>
           <span style={{fontSize: 170, lineHeight: 1.15, ...goldText}}>RM</span>
           <span style={{fontSize: 330, lineHeight: 0.95, ...goldText}}>10</span>
+          <span style={{fontSize: 110, lineHeight: 1.3, color: '#fff', textShadow: shadowWhite, marginLeft: 10}}>
+            je!
+          </span>
         </div>
       </div>
 
@@ -272,7 +275,7 @@ export const PromoGulai: React.FC = () => {
       >
         <div style={{fontSize: 210, lineHeight: 1, ...goldText}}>BELI 2</div>
         <div style={{fontSize: 130, lineHeight: 1.05, color: '#fff', textShadow: shadowWhite}}>PEK</div>
-        <div style={{fontSize: 56, color: '#ffe9a0', marginTop: 6}}>RM10 sepek</div>
+        <div style={{fontSize: 56, color: '#ffe9a0', marginTop: 6}}>Sepek RM10 je!</div>
       </div>
 
       {/* Headline: phase 3 — percuma 1 pek */}
@@ -285,12 +288,12 @@ export const PromoGulai: React.FC = () => {
           ...layer(T.packC, 9999),
         }}
       >
-        <div style={{fontSize: 150, lineHeight: 1, color: '#fff', textShadow: shadowWhite}}>BELI 2</div>
+        <div style={{fontSize: 120, lineHeight: 1, color: '#fff', textShadow: shadowWhite}}>BELI 2, DAPAT</div>
         <div
           style={{
             display: 'inline-block',
             marginTop: 14,
-            padding: '6px 54px 18px',
+            padding: '6px 40px 18px',
             background: 'linear-gradient(180deg, #ff3b3b, #c4101c)',
             border: '6px solid #fff3c4',
             borderRadius: 24,
@@ -299,8 +302,8 @@ export const PromoGulai: React.FC = () => {
             scale: interpolate(frame, [T.packC, T.packC + 14], [0.7, 1], {...clamp, easing: Easing.out(Easing.back(2))}),
           }}
         >
-          <span style={{fontSize: 150, lineHeight: 1, color: '#fff', textShadow: '0 6px 0 #7a0a12'}}>
-            PERCUMA 1
+          <span style={{fontSize: 104, lineHeight: 1.1, color: '#fff', textShadow: '0 6px 0 #7a0a12'}}>
+            1 PEK PERCUMA!
           </span>
         </div>
       </div>
@@ -366,7 +369,7 @@ export const PromoGulai: React.FC = () => {
           }}
         >
           <span style={{fontSize: 33, lineHeight: 1, color: '#fff', textAlign: 'center', paddingTop: 4}}>
-            1 PEK
+            YEAY!
             <br />
             <span style={{fontSize: 38, color: '#ffe36b'}}>PERCUMA</span>
           </span>
@@ -463,7 +466,7 @@ export const PromoGulai: React.FC = () => {
           />
         </svg>
         <div style={{textAlign: 'left'}}>
-          <div style={{fontSize: 38, lineHeight: 1, color: '#fff'}}>Tempah di WhatsApp:</div>
+          <div style={{fontSize: 38, lineHeight: 1, color: '#fff'}}>Jom tempah di WhatsApp:</div>
           <div style={{fontSize: 108, lineHeight: 1, color: '#fff7c2', textShadow: '0 5px 0 #0a4d20'}}>
             0174715578
           </div>
