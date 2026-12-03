@@ -16,8 +16,8 @@ CUTS = [1.77, 3.48, 5.72, 8.55, 9.37, 11.72, 13.63, 15.78, 18.87, 22.07, 23.90, 
 TAGS = [6.0, 13.85]          # masa tag pop (saat)
 WOW_T = 11.12                # 'wow' bermula (saat)
 VOICE_DB = -42               # ambang pengesanan suara (dB)
-MUSIC_LOUD = 3.1             # kelantangan muzik bila tiada suara
-MUSIC_SOFT = 0.28            # kelantangan muzik semasa suara
+MUSIC_LOUD = 2.4             # kelantangan muzik bila tiada suara
+MUSIC_SOFT = 0.85            # kelantangan muzik semasa suara
 
 
 def load(path):
@@ -148,6 +148,10 @@ if len(sys.argv) > 5:
     duck = np.interp(np.arange(N) / SR, (np.arange(nfr) + 0.5) / 100, g)
     gain = MUSIC_LOUD + (MUSIC_SOFT - MUSIC_LOUD) * duck                    # lantang bila senyap
     mix = mix + mus * gain
+    import os
+    if os.environ.get('STEMS'):
+        np.save(os.environ['STEMS'] + '_voice.npy', (orig * 0.72).astype(np.float32))
+        np.save(os.environ['STEMS'] + '_music.npy', (mus * gain).astype(np.float32))
     print('muzik: purata gain', round(float(gain.mean()), 3), 'peratus suara', round(float(act.mean()), 2))
 # had puncak lembut
 # float -> wav 16-bit; had puncak dibuat oleh ffmpeg alimiter semasa mux
