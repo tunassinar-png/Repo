@@ -1,9 +1,11 @@
 """Bina trek audio akhir untuk AdPolish: audio asal + whoosh pada setiap tukar slide,
 pop pada tag, dan 'wow' + kilauan apabila voice over sebut 'beli 2 percuma 1'.
 
-Guna: python3 make_sfx.py <video_asal> <wow.mp3> <output.wav> <durasi_saat> [muzik.wav]
+Guna: python3 make_sfx.py <video_asal|suara_dibaiki.wav> <wow.mp3> <output.wav> <durasi_saat> [muzik.wav]
+Env: VOICE_MIX (lalai 0.72 untuk audio asal; 1.0 untuk suara yang telah dibaiki oleh voice_restore.py),
+     OTHER_SCALE (skala muzik+kesan bunyi; lalai 1.0) -> kekalkan nisbah suara:muzik bila paras suara berubah.
 """
-import subprocess, sys
+import os, subprocess, sys
 import numpy as np
 from scipy import signal
 
@@ -17,14 +19,14 @@ _CUTS = [1.77, 3.48, 5.72, 8.55, 9.37, 11.72, 13.63, 15.78, 18.87, 22.07, 23.90,
 CUTS = [c + HOLD if c >= HOLD_AT else c for c in _CUTS]
 TAGS = [6.0, 13.85 + HOLD]   # masa tag pop (saat)
 WOW_T = 11.12                # 'wow' bermula (saat)
-VOICE_DB = -42               # ambang pengesanan suara (dB)
+VOICE_DB = float(os.environ.get('VOICE_DB', -42))   # ambang pengesanan suara (dB)
 MUSIC_LOUD = 2.4             # kelantangan muzik bila tiada suara
 MUSIC_SOFT = 0.85            # kelantangan muzik semasa suara
 MUSIC_SOFT_END = 0.40        # lebih perlahan semasa suara penutup (kad akhir)
 END_FROM = 30.2              # mula beransur ke paras penutup (saat, selepas anjakan tahan)
 END_VO = (33.85, 36.65)      # suara penutup (perlahan) - muzik diturunkan lebih lanjut
 END_VO_GAIN = 0.7            # muzik di suara penutup (suara sendiri sudah dikuatkan)
-END_VO_BOOST_DB = 9.0        # kuatkan suara penutup yang perlahan
+END_VO_BOOST_DB = float(os.environ.get('END_VO_BOOST_DB', 9.0))        # kuatkan suara penutup yang perlahan
 
 
 def load(path):
@@ -139,7 +141,11 @@ place(fx, bling(), WOW_T + 0.04)
 place(fx, whoosh(0.5, True, 0.5), WOW_T - 0.42)    # naik menuju 'wow'
 place(fx, whoosh(0.4, False, 0.22), HOLD_AT + 1.25 - 0.2)   # sapuan cahaya semasa tahan
 
-mix = orig * 0.72 + fx
+import os
+VOICE_MIX = float(os.environ.get('VOICE_MIX', '0.72'))
+OTHER_SCALE = float(os.environ.get('OTHER_SCALE', '1.0'))
+fx = fx * OTHER_SCALE
+mix = orig * VOICE_MIX + fx
 
 # ---- muzik latar dengan ducking mengikut suara ----
 if len(sys.argv) > 5:
@@ -167,11 +173,10 @@ if len(sys.argv) > 5:
     gain = MUSIC_LOUD + (soft - MUSIC_LOUD) * duck                    # lantang bila senyap
     _w = np.clip(np.minimum((_t - END_VO[0]) / 0.25, (END_VO[1] - _t) / 0.35), 0, 1)
     gain = gain * (1 - (1 - END_VO_GAIN) * _w)
-    mix = mix + mus * gain
-    import os
+    mix = mix + mus * gain * OTHER_SCALE
     if os.environ.get('STEMS'):
-        np.save(os.environ['STEMS'] + '_voice.npy', (orig * 0.72).astype(np.float32))
-        np.save(os.environ['STEMS'] + '_music.npy', (mus * gain).astype(np.float32))
+        np.save(os.environ['STEMS'] + '_voice.npy', (orig * VOICE_MIX).astype(np.float32))
+        np.save(os.environ['STEMS'] + '_music.npy', (mus * gain * OTHER_SCALE).astype(np.float32))
     print('muzik: purata gain', round(float(gain.mean()), 3), 'peratus suara', round(float(act.mean()), 2))
 # had puncak lembut
 # float -> wav 16-bit; had puncak dibuat oleh ffmpeg alimiter semasa mux
