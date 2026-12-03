@@ -1,0 +1,135 @@
+"""Bina trek audio akhir untuk AdPolish: audio asal + whoosh pada setiap tukar slide,
+pop pada tag, dan 'wow' + kilauan apabila voice over sebut 'beli 2 percuma 1'.
+
+Guna: python3 make_sfx.py <video_asal> <wow.mp3> <output.wav> <durasi_saat>
+"""
+import subprocess, sys
+import numpy as np
+from scipy import signal
+
+SR = 48000
+src, wow_mp3, out, dur = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4])
+N = int(SR * dur)
+rng = np.random.default_rng(7)
+
+CUTS = [1.77, 3.48, 5.72, 8.55, 9.37, 11.72, 13.63, 15.78, 18.87, 22.07, 23.90, 26.23, 27.45, 29.03, 30.78]
+TAGS = [6.0, 13.85]          # masa tag pop (saat)
+WOW_T = 11.12                # 'wow' bermula (saat)
+
+
+def load(path):
+    raw = subprocess.run(
+        ['ffmpeg', '-v', 'error', '-i', path, '-vn', '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'],
+        capture_output=True, check=True).stdout
+    return np.frombuffer(raw, dtype=np.float32).reshape(-1, 2).T.copy()
+
+
+def place(track, sig, t0):
+    """Letak isyarat (2,n) pada masa t0 (boleh negatif)."""
+    i0 = int(round(t0 * SR))
+    a, b = max(i0, 0), min(i0 + sig.shape[1], track.shape[1])
+    if b > a:
+        track[:, a:b] += sig[:, a - i0:b - i0]
+
+
+def whoosh(length=0.42, rising=True, gain=0.5):
+    n = int(SR * length)
+    t = np.linspace(0, 1, n)
+    noise = rng.standard_normal(n)
+    # sapuan frekuensi tengah penapis (bandpass bergerak) dibuat dengan blok
+    out = np.zeros(n)
+    block = 512
+    for s in range(0, n, block):
+        p = t[min(s + block // 2, n - 1)]
+        pos = p if rising else 1 - p
+        fc = 500 * (14 ** pos)               # 500Hz -> 7kHz
+        bw = fc * 0.9
+        lo, hi = max(fc - bw / 2, 80), min(fc + bw / 2, 0.45 * SR)
+        sos = signal.butter(2, [lo, hi], btype='band', fs=SR, output='sos')
+        seg = noise[s:s + block + 256]
+        out[s:s + block] = signal.sosfilt(sos, seg)[:min(block, n - s)]
+    env = np.sin(np.pi * np.clip(t, 0, 1)) ** 1.6
+    env *= np.where(t < 0.55, 1.0, 1.0)
+    out = out * env
+    out /= np.max(np.abs(out)) + 1e-9
+    w = out * gain
+    pan = 0.15 if rising else -0.15
+    return np.stack([w * (1 - max(pan, 0)), w * (1 + min(pan, 0))])
+
+
+def pop(gain=0.45):
+    n = int(SR * 0.22)
+    t = np.arange(n) / SR
+    f = 520 + 900 * np.exp(-t * 28)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    s = np.sin(ph) * np.exp(-t * 17)
+    s += 0.35 * np.sin(2 * ph) * np.exp(-t * 30)
+    click = rng.standard_normal(n) * np.exp(-t * 400) * 0.25
+    s = (s + click) * gain
+    return np.stack([s, s])
+
+
+def bling(gain=0.35):
+    """Kilauan loceng naik (arpeggio pentatonik tinggi)."""
+    n = int(SR * 1.4)
+    t = np.arange(n) / SR
+    s = np.zeros(n)
+    for k, f in enumerate([1318.5, 1568.0, 1975.5, 2637.0, 3136.0]):
+        d = 0.055 * k
+        env = np.where(t >= d, np.exp(-(t - d) * 4.2), 0)
+        s += env * (np.sin(2 * np.pi * f * t) + 0.3 * np.sin(2 * np.pi * f * 2.01 * t)) / (1 + 0.15 * k)
+    s *= gain / (np.max(np.abs(s)) + 1e-9)
+    return np.stack([s, s * 0.95])
+
+
+def boom(gain=0.55):
+    n = int(SR * 0.7)
+    t = np.arange(n) / SR
+    f = 120 * np.exp(-t * 5) + 38
+    s = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 6.5)
+    s *= gain
+    return np.stack([s, s])
+
+
+def wow_voice(path, gain=1.0):
+    w = load(path)
+    # pantulan ringkas supaya ia 'bulat' dan ceria
+    ir_n = int(SR * 0.18)
+    ir = rng.standard_normal(ir_n) * np.exp(-np.arange(ir_n) / SR * 24)
+    ir[0] = 1.0
+    wet = np.stack([signal.fftconvolve(w[c], ir)[:w.shape[1]] for c in range(2)])
+    wet *= 0.18
+    return (w + wet) * gain
+
+
+# ---- audio asal (dibersihkan sedikit) ----
+orig = load(src)
+sos = signal.butter(2, 70, btype='high', fs=SR, output='sos')
+orig = signal.sosfilt(sos, orig, axis=1)
+orig = orig[:, :N] if orig.shape[1] >= N else np.pad(orig, ((0, 0), (0, N - orig.shape[1])))
+
+fx = np.zeros((2, N))
+for i, c in enumerate(CUTS):
+    place(fx, whoosh(rising=(i % 2 == 0), gain=0.42), c - 0.24)
+for t in TAGS:
+    place(fx, pop(), t)
+# detik 'wow'
+WOW_LEAD = 0.208                                   # senyap di awal fail TTS
+place(fx, wow_voice(wow_mp3, 1.35), WOW_T - WOW_LEAD)
+place(fx, boom(), WOW_T - 0.05)
+place(fx, bling(), WOW_T + 0.04)
+place(fx, whoosh(0.5, True, 0.5), WOW_T - 0.42)    # naik menuju 'wow'
+
+mix = orig * 0.72 + fx
+# had puncak lembut
+# float -> wav 16-bit; had puncak dibuat oleh ffmpeg alimiter semasa mux
+peak = float(np.max(np.abs(mix)))
+mix = mix / max(peak / 2.0, 1.0)        # elak limpahan sebelum limiter (headroom 2x)
+mix = mix * 0.5
+print('peak asal', round(peak, 3))
+pcm = (np.clip(mix, -1, 1).T * 32767).astype('<i2')
+import wave
+with wave.open(out, 'wb') as wf:
+    wf.setnchannels(2); wf.setsampwidth(2); wf.setframerate(SR)
+    wf.writeframes(pcm.tobytes())
+print('ok', out)

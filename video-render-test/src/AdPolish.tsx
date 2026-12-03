@@ -1,0 +1,221 @@
+import React from 'react';
+import {
+  AbsoluteFill,
+  Easing,
+  OffthreadVideo,
+  interpolate,
+  spring,
+  staticFile,
+  useCurrentFrame,
+  useVideoConfig,
+} from 'remotion';
+import {fontFamily} from './font';
+
+// Video asal (35.68s) ditingkatkan kualitinya, durasi TIDAK diubah (2141 frame @ 60fps).
+// Tambahan minimum: kesan tukar slide, 2 tag, dan kesan "WOW" pada "beli 2 percuma 1".
+// Audio (asal + SFX) dibina berasingan dengan scripts/make_sfx.py lalu di-mux.
+const FPS = 60;
+const f = (s: number) => Math.round(s * FPS);
+
+// Masa tukar slide (saat) — sama dengan scripts/make_sfx.py
+const CUTS = [1.77, 3.48, 5.72, 8.55, 9.37, 11.72, 13.63, 15.78, 18.87, 22.07, 23.9, 26.23, 27.45, 29.03, 30.78].map(f);
+
+const T = {
+  tagHarga: {start: f(6.55), exit: f(8.25)},
+  wow: {start: f(11.1), exit: f(12.05)},
+  tagReady: {start: f(13.95), exit: f(15.45)},
+};
+
+const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
+const outCubic = Easing.bezier(0.16, 1, 0.3, 1);
+
+const extrusion = (side: string, n: number, step: number) =>
+  Array.from({length: n}, (_, i) => `0 ${(i + 1) * step}px 0 ${side}`).join(', ');
+
+// ---------- Tukar slide: zum-punch halus + kabur sekejap + sapuan cahaya ----------
+const useTransition = () => {
+  const frame = useCurrentFrame();
+  let idx = -1;
+  for (let i = 0; i < CUTS.length; i++) if (frame >= CUTS[i] && frame < CUTS[i] + 14) idx = i;
+  if (idx < 0) return {scale: 1, tx: 0, blur: 0, flash: 0, sweep: -1};
+  const lf = frame - CUTS[idx];
+  const p = outCubic(Math.min(lf / 12, 1));
+  const dir = idx % 2 === 0 ? 1 : -1;
+  return {
+    scale: 1 + 0.07 * (1 - p),
+    tx: dir * 70 * (1 - p),
+    blur: interpolate(lf, [0, 7], [7, 0], clamp),
+    flash: interpolate(lf, [0, 5], [0.28, 0], clamp),
+    sweep: lf / 13,
+  };
+};
+
+const Base: React.FC = () => {
+  const t = useTransition();
+  return (
+    <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
+      <AbsoluteFill
+        style={{
+          scale: t.scale,
+          translate: `${t.tx}px 0px`,
+          filter: t.blur > 0.05 ? `blur(${t.blur}px)` : undefined,
+        }}
+      >
+        <OffthreadVideo src={staticFile('ads/base_1080.mp4')} muted style={{width: 1080, height: 1920}} />
+      </AbsoluteFill>
+      {t.sweep >= 0 && t.sweep <= 1 ? (
+        <AbsoluteFill
+          style={{
+            mixBlendMode: 'screen',
+            opacity: 0.5 * Math.sin(Math.PI * t.sweep),
+            background:
+              'linear-gradient(105deg, transparent 38%, rgba(255,255,255,0.55) 50%, transparent 62%)',
+            translate: `${interpolate(t.sweep, [0, 1], [-1100, 1100])}px 0px`,
+          }}
+        />
+      ) : null}
+      {t.flash > 0.01 ? <AbsoluteFill style={{background: '#fff', opacity: t.flash}} /> : null}
+    </AbsoluteFill>
+  );
+};
+
+// ---------- Tag pop-up ----------
+const Tag: React.FC<{
+  text: string;
+  start: number;
+  exit: number;
+  y: number;
+  kind: 'gold' | 'red';
+  size?: number;
+  from?: 'left' | 'right';
+}> = ({text, start, exit, y, kind, size = 62, from = 'left'}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  if (frame < start || frame > exit + 14) return null;
+  const p = spring({frame: frame - start, fps, config: {damping: 10, stiffness: 150, mass: 0.7}});
+  const out = interpolate(frame, [exit, exit + 12], [0, 1], clamp);
+  const gold = kind === 'gold';
+  return (
+    <div style={{position: 'absolute', left: 0, width: 1080, top: y, display: 'flex', justifyContent: 'center'}}>
+      <div
+        style={{
+          padding: `${size * 0.08}px ${size * 0.55}px ${size * 0.18}px`,
+          background: gold
+            ? 'linear-gradient(180deg, #fff3a8, #ffd23a 50%, #f29a00)'
+            : 'linear-gradient(180deg, #ff3b3b, #b80f1b)',
+          border: `5px solid ${gold ? '#fff7d1' : '#fff3c4'}`,
+          borderRadius: gold ? 999 : 22,
+          boxShadow: gold
+            ? '0 8px 0 #8a4b00, 0 16px 22px rgba(0,0,0,0.45)'
+            : '0 8px 0 #5a0a0e, 0 16px 22px rgba(0,0,0,0.5)',
+          fontFamily,
+          fontSize: size,
+          lineHeight: 1.1,
+          color: gold ? '#6e0b10' : '#fff',
+          textShadow: gold ? 'none' : '0 4px 0 #7a0a12',
+          opacity: 1 - out,
+          scale: (0.3 + 0.7 * p) * (1 - 0.2 * out),
+          rotate: gold ? '2deg' : '-2deg',
+          translate: `${(1 - p) * (from === 'left' ? -300 : 300)}px ${out * 24}px`,
+        }}
+      >
+        {text}
+      </div>
+    </div>
+  );
+};
+
+// ---------- WOW: letusan cahaya + teks pop + percikan ----------
+const SPARKS = Array.from({length: 14}, (_, i) => ({
+  a: (i / 14) * Math.PI * 2 + (i % 2) * 0.2,
+  d: 260 + ((i * 53) % 150),
+  s: 14 + ((i * 7) % 16),
+}));
+
+const Wow: React.FC = () => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const {start, exit} = T.wow;
+  if (frame < start || frame > exit + 14) return null;
+  const lf = frame - start;
+  const p = spring({frame: lf, fps, config: {damping: 7, stiffness: 190, mass: 0.6}});
+  const out = interpolate(frame, [exit, exit + 12], [0, 1], clamp);
+  const burst = interpolate(lf, [0, 8, 40], [0, 1, 0.55], clamp);
+  const flash = interpolate(lf, [0, 6], [0.4, 0], clamp);
+  const CY = 690;
+  const size = 230;
+  return (
+    <>
+      {flash > 0.01 ? <AbsoluteFill style={{background: '#fff', opacity: flash}} /> : null}
+      {/* sinar berputar */}
+      <div
+        style={{
+          position: 'absolute',
+          left: 540 - 560,
+          top: CY - 560,
+          width: 1120,
+          height: 1120,
+          borderRadius: '50%',
+          background:
+            'repeating-conic-gradient(from 0deg, rgba(255,226,120,0.85) 0deg 7deg, rgba(255,226,120,0) 7deg 22deg)',
+          WebkitMaskImage: 'radial-gradient(circle, #000 12%, transparent 66%)',
+          maskImage: 'radial-gradient(circle, #000 12%, transparent 66%)',
+          opacity: burst * (1 - out) * 0.9,
+          scale: 0.4 + 0.75 * Math.min(lf / 14, 1),
+          rotate: `${lf * 1.4}deg`,
+        }}
+      />
+      {/* percikan */}
+      {SPARKS.map((s, i) => {
+        const q = interpolate(lf, [2, 30], [0, 1], clamp);
+        const e = outCubic(q);
+        return (
+          <div
+            key={i}
+            style={{
+              position: 'absolute',
+              left: 540 + Math.cos(s.a) * s.d * e - s.s / 2,
+              top: CY + Math.sin(s.a) * s.d * e * 0.8 - s.s / 2,
+              width: s.s,
+              height: s.s,
+              background: '#fff6c0',
+              clipPath: 'polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%)',
+              opacity: (1 - q) * (1 - out),
+              scale: 1 + 0.6 * (1 - q),
+            }}
+          />
+        );
+      })}
+      {/* teks WOW! */}
+      <div style={{position: 'absolute', left: 0, width: 1080, top: CY - size * 0.55, display: 'flex', justifyContent: 'center'}}>
+        <span
+          style={{
+            display: 'inline-block',
+            fontFamily,
+            fontSize: size,
+            lineHeight: 1,
+            color: '#ffe14a',
+            WebkitTextStroke: `${Math.round(size * 0.06)}px #7a1208`,
+            paintOrder: 'stroke fill',
+            textShadow: `${extrusion('#b3220f', 9, 3)}, 0 ${size * 0.2}px ${size * 0.2}px rgba(0,0,0,0.55)`,
+            opacity: 1 - out,
+            scale: (0.05 + 0.95 * p) * (1 - 0.25 * out),
+            translate: `0px ${(1 - p) * 90 + out * 30}px`,
+            rotate: `${-7 * p}deg`,
+          }}
+        >
+          WOW!
+        </span>
+      </div>
+    </>
+  );
+};
+
+export const AdPolish: React.FC = () => (
+  <AbsoluteFill style={{background: '#000'}}>
+    <Base />
+    <Tag text="Harga Istimewa!" kind="gold" y={330} start={T.tagHarga.start} exit={T.tagHarga.exit} from="right" />
+    <Wow />
+    <Tag text="Ready to Eat" kind="red" y={1450} start={T.tagReady.start} exit={T.tagReady.exit} from="left" />
+  </AbsoluteFill>
+);
