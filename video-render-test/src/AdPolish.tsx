@@ -34,6 +34,7 @@ const T = {
   tagHarga: {start: f(6.55), exit: f(8.25)},
   wow: {start: f(11.1), exit: X + 90},
   tagReady: {start: f(13.95) + EXT, exit: f(15.45) + EXT},
+  tagTuang: {start: f(17.0), exit: f(18.3)}, // minit 0:17 (masa keluaran): "Tuang dalam pinggan.. makan"
 };
 
 // saat (video asal) -> bingkai keluaran (selepas tahan 3s pada X)
@@ -303,5 +304,6 @@ export const AdPolish: React.FC = () => (
     <Tag text="Harga Istimewa!" kind="gold" y={330} start={T.tagHarga.start} exit={T.tagHarga.exit} from="right" />
     <Wow />
     <Tag text="Ready to Eat" kind="red" y={96} start={T.tagReady.start} exit={T.tagReady.exit} from="left" align="left" />
+    <Tag text="Tuang dalam pinggan.. makan" kind="gold" y={236} size={50} start={T.tagTuang.start} exit={T.tagTuang.exit} from="right" align="left" />
   </AbsoluteFill>
 );
